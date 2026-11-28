@@ -1,6 +1,6 @@
 {
-  "versionCode": 155,
-  "versionName": "CalmPlay-plus155",
+  "versionCode": 151,
+  "versionName": "CalmPlay-plus151",
   "apk": "CalmPlay_plus155.apk",
-  "notes": "Right-hand drive on by default."
+  "notes": "Auto-update paused: this head unit blocks silent background installs, so updates are done by sideloading instead. Set versionCode above the installed build only when a sideload-ready APK is published here."
 }
