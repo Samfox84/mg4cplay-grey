@@ -1,0 +1,42 @@
+# FiestaLink = the known-good MG4CPlay build (base/) renamed "FiestaLink" for Sam's Fiesta head unit.
+# Only the app's name changes; signed with the AOSP platform key (v1+v2+v3) like the car-proven grey builds.
+# Private, personal use: published only as a release of this PRIVATE repo.
+name: FiestaLink
+on:
+  push:
+    paths: [".github/workflows/fiestalink.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - name: Rename to FiestaLink and rebuild
+        run: |
+          set -e
+          curl -sL -o apktool.jar https://github.com/iBotPeaches/Apktool/releases/download/v2.9.3/apktool_2.9.3.jar
+          java -jar apktool.jar d -f -o dec base/MG4CPlay_0.2.9-mg4.96-swi68.14.apk
+          sed -i 's#<string name="app_name">MG4CPlay</string>#<string name="app_name">FiestaLink</string>#' dec/res/values/strings.xml
+          grep -n '"app_name"' dec/res/values/strings.xml
+          java -jar apktool.jar b dec -o unsigned.apk
+      - name: Align and sign (platform key, v1+v2+v3)
+        run: |
+          set -e
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          "$BT/zipalign" -f -p 4 unsigned.apk aligned.apk
+          "$BT/apksigner" sign --ks keys/platform.p12 --ks-pass pass:android --ks-key-alias platform \
+            --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true \
+            --out FiestaLink.apk aligned.apk
+          "$BT/apksigner" verify -v FiestaLink.apk | head -8
+          "$BT/aapt" dump badging FiestaLink.apk | grep -E "^package|application-label:|native-code" 
+      - name: Publish (private release)
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          TAG="fiestalink-${{ github.run_number }}"
+          gh release create "$TAG" FiestaLink.apk --title "FiestaLink ${{ github.run_number }}" \
+            --notes "MG4CPlay renamed FiestaLink for the Fiesta. Private." 
